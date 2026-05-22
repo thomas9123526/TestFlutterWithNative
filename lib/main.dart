@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 void main() {
   runApp(const MyApp());
@@ -25,6 +26,8 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  static const _channel = MethodChannel('com.example.flutter_text_input/native');
+
   final TextEditingController _controller = TextEditingController();
   String _display = '';
 
@@ -38,6 +41,19 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _display = _controller.text;
     });
+  }
+
+  Future<void> _getFromAnother() async {
+    try {
+      final String result = await _channel.invokeMethod('getText');
+      setState(() {
+        _display = result;
+      });
+    } on PlatformException catch (e) {
+      setState(() {
+        _display = 'Error: ${e.message}';
+      });
+    }
   }
 
   @override
@@ -58,13 +74,14 @@ class _HomePageState extends State<HomePage> {
               onSubmitted: (_) => _submit(),
             ),
             const SizedBox(height: 12),
-            Row(
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
               children: [
                 ElevatedButton(
                   onPressed: _submit,
                   child: const Text('Submit'),
                 ),
-                const SizedBox(width: 12),
                 ElevatedButton(
                   onPressed: () {
                     _controller.clear();
@@ -74,6 +91,20 @@ class _HomePageState extends State<HomePage> {
                   },
                   child: const Text('Clear'),
                 ),
+                ElevatedButton(
+                  onPressed: _getFromAnother,
+                  child: const Text('Get From Another'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ListActivityPage(),
+                      ),
+                    );
+                  },
+                  child: const Text('List Activity'),
+                ),
               ],
             ),
             const SizedBox(height: 24),
@@ -82,6 +113,49 @@ class _HomePageState extends State<HomePage> {
             Text(_display),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class ListActivityPage extends StatelessWidget {
+  const ListActivityPage({super.key});
+
+  static const List<Map<String, String>> _items = [
+    {'title': 'Apple', 'subtitle': 'A sweet red fruit'},
+    {'title': 'Banana', 'subtitle': 'A long yellow fruit'},
+    {'title': 'Cherry', 'subtitle': 'A small round fruit'},
+    {'title': 'Date', 'subtitle': 'A sweet brown fruit'},
+    {'title': 'Elderberry', 'subtitle': 'A dark purple berry'},
+    {'title': 'Fig', 'subtitle': 'A soft sweet fruit'},
+    {'title': 'Grape', 'subtitle': 'A small juicy fruit'},
+    {'title': 'Honeydew', 'subtitle': 'A pale green melon'},
+    {'title': 'Kiwi', 'subtitle': 'A fuzzy brown fruit'},
+    {'title': 'Lemon', 'subtitle': 'A sour yellow citrus'},
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('List Activity'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back',
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
+      body: ListView.separated(
+        itemCount: _items.length,
+        separatorBuilder: (_, _) => const Divider(height: 1),
+        itemBuilder: (context, index) {
+          final item = _items[index];
+          return ListTile(
+            leading: CircleAvatar(child: Text('${index + 1}')),
+            title: Text(item['title']!),
+            subtitle: Text(item['subtitle']!),
+          );
+        },
       ),
     );
   }
