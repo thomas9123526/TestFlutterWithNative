@@ -31,9 +31,16 @@ class _HomePageState extends State<HomePage> {
   final TextEditingController _controller = TextEditingController();
   String _display = '';
 
+  // Operands and result for the native (.so) + JAR calculator controls.
+  final TextEditingController _operandA = TextEditingController();
+  final TextEditingController _operandB = TextEditingController();
+  String _calcResult = '';
+
   @override
   void dispose() {
     _controller.dispose();
+    _operandA.dispose();
+    _operandB.dispose();
     super.dispose();
   }
 
@@ -61,62 +68,145 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Future<void> _calc(String method) async {
+    final a = double.tryParse(_operandA.text.trim());
+    final b = double.tryParse(_operandB.text.trim());
+    if (a == null || b == null) {
+      setState(() {
+        _calcResult = 'Enter valid numbers in both A and B';
+      });
+      return;
+    }
+    try {
+      final result = await _channel.invokeMethod(method, {'a': a, 'b': b});
+      setState(() {
+        _calcResult = '$result';
+      });
+    } on PlatformException catch (e) {
+      setState(() {
+        _calcResult = 'Error: ${e.message}';
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Text Input App')),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: _controller,
-              decoration: const InputDecoration(
-                labelText: 'Enter text',
-                border: OutlineInputBorder(),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: _controller,
+                decoration: const InputDecoration(
+                  labelText: 'Enter text',
+                  border: OutlineInputBorder(),
+                ),
+                onSubmitted: (_) => _submit(),
               ),
-              onSubmitted: (_) => _submit(),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                ElevatedButton(
-                  onPressed: _submit,
-                  child: const Text('Submit'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    _controller.clear();
-                    setState(() {
-                      _display = '';
-                    });
-                  },
-                  child: const Text('Clear'),
-                ),
-                ElevatedButton(
-                  onPressed: _getFromAnother,
-                  child: const Text('Get From Another'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const ListActivityPage(),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  ElevatedButton(
+                    onPressed: _submit,
+                    child: const Text('Submit'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      _controller.clear();
+                      setState(() {
+                        _display = '';
+                      });
+                    },
+                    child: const Text('Clear'),
+                  ),
+                  ElevatedButton(
+                    onPressed: _getFromAnother,
+                    child: const Text('Get From Another'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const ListActivityPage(),
+                        ),
+                      );
+                    },
+                    child: const Text('List Activity'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              const Text('You entered:',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Text(_display),
+              const Divider(height: 40),
+              const Text('Calculator (AAR: native .so + JAR)',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _operandA,
+                      keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true, signed: true),
+                      decoration: const InputDecoration(
+                        labelText: 'A',
+                        border: OutlineInputBorder(),
                       ),
-                    );
-                  },
-                  child: const Text('List Activity'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            const Text('You entered:', style: TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text(_display),
-          ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: _operandB,
+                      keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true, signed: true),
+                      decoration: const InputDecoration(
+                        labelText: 'B',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  ElevatedButton(
+                    onPressed: () => _calc('nativeAdd'),
+                    child: const Text('Add (native)'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => _calc('nativeSubtract'),
+                    child: const Text('Subtract (native)'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => _calc('jarMultiply'),
+                    child: const Text('Multiply (JAR)'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => _calc('jarDivide'),
+                    child: const Text('Divide (JAR)'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Text('Result:',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Text(_calcResult, style: const TextStyle(fontSize: 18)),
+            ],
+          ),
         ),
       ),
     );

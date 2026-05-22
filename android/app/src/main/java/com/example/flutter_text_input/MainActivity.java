@@ -8,7 +8,11 @@ import android.util.Log;
 
 import io.flutter.embedding.android.FlutterActivity;
 import io.flutter.embedding.engine.FlutterEngine;
+import io.flutter.plugin.common.MethodCall;
 import io.flutter.plugin.common.MethodChannel;
+
+import com.example.mathops.MulDivCalculator;
+import com.ryongma.calculator.NativeCalc;
 
 public class MainActivity extends FlutterActivity {
     private static final String TAG = "GetFromAnother";
@@ -28,12 +32,63 @@ public class MainActivity extends FlutterActivity {
         super.configureFlutterEngine(flutterEngine);
         new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), CHANNEL)
                 .setMethodCallHandler((call, result) -> {
-                    if ("launchCalculator".equals(call.method)) {
-                        launchCalculator(result);
-                    } else {
-                        result.notImplemented();
+                    switch (call.method) {
+                        case "launchCalculator":
+                            launchCalculator(result);
+                            break;
+                        case "nativeAdd":
+                        case "nativeSubtract":
+                        case "jarMultiply":
+                        case "jarDivide":
+                            handleCalc(call.method, call, result);
+                            break;
+                        default:
+                            result.notImplemented();
                     }
                 });
+    }
+
+    /**
+     * Runs a calculator operation using the Calculator AAR:
+     * nativeAdd/nativeSubtract go through libnativecalc.so (via NativeCalc),
+     * jarMultiply/jarDivide through MulDivCalculator. Operands "a" and "b"
+     * are passed from Dart as doubles.
+     */
+    private void handleCalc(String method, MethodCall call, MethodChannel.Result result) {
+        Double a = call.argument("a");
+        Double b = call.argument("b");
+        if (a == null || b == null) {
+            result.error("BAD_ARGS", "Operands 'a' and 'b' are required", null);
+            return;
+        }
+        try {
+            double value;
+            switch (method) {
+                case "nativeAdd":
+                    value = NativeCalc.add(a, b);
+                    break;
+                case "nativeSubtract":
+                    value = NativeCalc.subtract(a, b);
+                    break;
+                case "jarMultiply":
+                    value = MulDivCalculator.multiply(a, b);
+                    break;
+                case "jarDivide":
+                    value = MulDivCalculator.divide(a, b);
+                    break;
+                default:
+                    result.notImplemented();
+                    return;
+            }
+            Log.d(TAG, "calc " + method + "(" + a + ", " + b + ") = " + value);
+            result.success(value);
+        } catch (UnsatisfiedLinkError e) {
+            Log.e(TAG, "native library failed for " + method, e);
+            result.error("NATIVE_ERROR", "Native library error: " + e.getMessage(), null);
+        } catch (Exception e) {
+            Log.e(TAG, "calc failed for " + method, e);
+            result.error("CALC_ERROR", String.valueOf(e.getMessage()), null);
+        }
     }
 
     private void launchCalculator(MethodChannel.Result result) {
