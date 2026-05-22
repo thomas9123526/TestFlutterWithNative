@@ -13,15 +13,12 @@ import io.flutter.plugin.common.MethodChannel;
 
 import com.example.mathops.MulDivCalculator;
 import com.ryongma.calculator.NativeCalc;
+import com.ryongma.calculator.WrappedActivity;
 
 public class MainActivity extends FlutterActivity {
     private static final String TAG = "GetFromAnother";
     private static final String CHANNEL = "com.example.flutter_text_input/native";
     private static final int REQUEST_CALCULATOR = 1001;
-
-    // The external app and activity to launch.
-    private static final String TARGET_PACKAGE = "com.ryongma.calculator";
-    private static final String TARGET_ACTIVITY = "com.ryongma.calculator.Calculator";
     private static final String RESULT_EXTRA_KEY = "extra_result";
 
     // Holds the Flutter callback until the Calculator activity returns a result.
@@ -100,10 +97,10 @@ public class MainActivity extends FlutterActivity {
             return;
         }
 
-        Intent intent = new Intent();
-        intent.setClassName(TARGET_PACKAGE, TARGET_ACTIVITY);
-        Log.d(TAG, "STEP 3 (native): built explicit Intent -> "
-                + TARGET_PACKAGE + " / " + TARGET_ACTIVITY);
+        // WrappedActivity is bundled into THIS app via the Calculator AAR, so it
+        // is launched as a local activity -- not through an external app package.
+        Intent intent = new Intent(this, WrappedActivity.class);
+        Log.d(TAG, "STEP 3 (native): built explicit Intent -> " + intent.getComponent());
 
         try {
             pendingResult = result;
