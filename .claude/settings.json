@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "Write-Output '{\"hookSpecificOutput\":{\"hookEventName\":\"UserPromptSubmit\",\"additionalContext\":\"PROJECT WORKFLOW (auto-configured). After finishing the work for this turn, before ending your turn, do these steps once: (1) Ensure a story/ folder exists at the repo root. (2) Write story/TS_shorttitle.md where TS is the current local time formatted yymmdd_hhmmss and shorttitle is a kebab-case abstraction of the conversation topic (max 50 chars). The file summarizes what was requested and what you changed, then ends with a section headed User Prompt containing the user message(s) for this task verbatim. (3) Run git add -A then git commit with a message reporting what you did. Skip silently for a pure question with no file changes.\"}}'"
+          }
+        ]
+      }
+    ]
+  }
+}
