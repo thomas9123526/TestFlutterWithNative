@@ -42,3 +42,12 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Pure-Java code copied from the Calculator project.
+    // The path is relative to this module dir (android/app/), so it
+    // resolves to android/app/libs/muldiv.jar.
+    implementation(files("libs/muldiv.jar"))
+    // The native .so files in src/main/jniLibs/<abi>/ are bundled
+    // automatically by the Android Gradle Plugin — no entry needed here.
+}
