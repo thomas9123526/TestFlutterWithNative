@@ -44,12 +44,17 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _getFromAnother() async {
+    debugPrint('[GetFromAnother] STEP 1 (dart): button tapped, '
+        'invoking MethodChannel method "launchCalculator"');
     try {
-      final String result = await _channel.invokeMethod('getText');
+      final String result = await _channel.invokeMethod('launchCalculator');
+      debugPrint('[GetFromAnother] STEP 8 (dart): received result from native = "$result"');
       setState(() {
         _display = result;
       });
     } on PlatformException catch (e) {
+      debugPrint('[GetFromAnother] STEP 8 (dart): PlatformException '
+          'code=${e.code} message=${e.message}');
       setState(() {
         _display = 'Error: ${e.message}';
       });
